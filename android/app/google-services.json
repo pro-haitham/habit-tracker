@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "535177202614",
+    "project_id": "habit-tracker-stationery",
+    "storage_bucket": "habit-tracker-stationery.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:535177202614:android:13b01c1af838ae17f44f17",
+        "android_client_info": {
+          "package_name": "com.example.habittracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAb_sWIA-3Q6j9n08qNCbQR-xEI4U6RN-U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
