@@ -47,17 +47,23 @@ class SettingsSheet extends StatelessWidget {
     final provider = context.watch<HabitTrackerProvider>();
     final themeColors = provider.themeColors;
     final l10n = AppLocalizations.of(context);
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.88;
 
-    return Material(
-      color: themeColors.cardBackground,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: SingleChildScrollView(
+    return Container(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      decoration: BoxDecoration(
+        color: themeColors.cardBackground,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Drag handle bar
               Center(
                 child: Container(
                   width: 40,
@@ -68,291 +74,317 @@ class SettingsSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.translate('settings_title'),
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'serif',
-                  fontFamilyFallback: const ['Georgia', 'Times New Roman'],
-                  color: themeColors.textColor,
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Cloud Sync Section Button
-              Material(
-                color: themeColors.backgroundColor,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () {
-                    Navigator.pop(context);
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => const AccountSyncSheet(),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: themeColors.outlineColor.withValues(alpha: 0.2)),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.cloud_sync_outlined, color: themeColors.textColor),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Account & Cloud Sync',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: themeColors.textColor,
-                                ),
-                              ),
-                              Text(
-                                'Sync habits across multiple devices (Optional)',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: themeColors.textColor.withValues(alpha: 0.7),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.chevron_right, color: themeColors.textColor),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Paper Themes Section
-              Text(
-                l10n.translate('paper_theme'),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: themeColors.textColor,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _buildThemeChip(context, provider, AppThemeMode.warmBeige, 'Warm Beige'),
-                  _buildThemeChip(context, provider, AppThemeMode.dotGridCream, 'Dot-Grid Cream'),
-                  _buildThemeChip(context, provider, AppThemeMode.sagePaper, 'Sage Paper'),
-                  _buildThemeChip(context, provider, AppThemeMode.warmCharcoal, 'Warm Charcoal'),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Week Palette Section
-              Text(
-                l10n.translate('week_palette'),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: themeColors.textColor,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _buildPaletteChip(context, provider, WeekPalette.classic, 'Classic'),
-                  _buildPaletteChip(context, provider, WeekPalette.earthTones, 'Earth Tones'),
-                  _buildPaletteChip(context, provider, WeekPalette.matchaCream, 'Matcha & Cream'),
-                  _buildPaletteChip(context, provider, WeekPalette.monochrome, 'Monochrome'),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Language Switcher
-              Text(
-                l10n.translate('language'),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: themeColors.textColor,
-                ),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
+              // Header Row with Title and Close Button
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  ChoiceChip(
-                    label: const Text('English'),
-                    selected: provider.locale.languageCode == 'en',
-                    selectedColor: themeColors.textColor,
-                    backgroundColor: themeColors.backgroundColor,
-                    labelStyle: TextStyle(
-                      color: provider.locale.languageCode == 'en' ? themeColors.backgroundColor : themeColors.textColor,
-                      fontSize: 12,
-                    ),
-                    onSelected: (_) => provider.setLocale(const Locale('en')),
-                  ),
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: const Text('العربية'),
-                    selected: provider.locale.languageCode == 'ar',
-                    selectedColor: themeColors.textColor,
-                    backgroundColor: themeColors.backgroundColor,
-                    labelStyle: TextStyle(
-                      color: provider.locale.languageCode == 'ar' ? themeColors.backgroundColor : themeColors.textColor,
-                      fontSize: 12,
-                    ),
-                    onSelected: (_) => provider.setLocale(const Locale('ar')),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Mark Style Section
-              Text(
-                l10n.translate('check_mark_style'),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: themeColors.textColor,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _buildMarkChip(context, provider, MarkStyle.pastelFill, label: 'Pastel Fill'),
-                  _buildMarkChip(
-                    context,
-                    provider,
-                    MarkStyle.handDrawnCheck,
-                    label: 'Hand Check',
-                    icon: Icons.check,
-                  ),
-                  _buildMarkChip(
-                    context,
-                    provider,
-                    MarkStyle.cross,
-                    label: 'Cross',
-                    icon: Icons.close,
-                  ),
-                  _buildMarkChip(context, provider, MarkStyle.solidDot, label: 'Solid Dot'),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Pen Sound Toggle
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n.translate('pen_sound'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: themeColors.textColor,
-                  ),
-                ),
-                subtitle: Text(
-                  l10n.translate('pen_sound_sub'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: themeColors.textColor.withValues(alpha: 0.7),
-                  ),
-                ),
-                value: provider.soundEnabled,
-                activeThumbColor: const Color(0xFF73B8A7),
-                onChanged: (val) => provider.setSoundEnabled(val),
-              ),
-              const SizedBox(height: 8),
-              // App Lock Toggle
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n.translate('app_lock'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: themeColors.textColor,
-                  ),
-                ),
-                subtitle: Text(
-                  l10n.translate('app_lock_sub'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: themeColors.textColor.withValues(alpha: 0.7),
-                  ),
-                ),
-                value: provider.appLockEnabled,
-                activeThumbColor: const Color(0xFF73B8A7),
-                onChanged: (val) async {
-                  if (val) {
-                    await _showPinSetupDialog(context, provider);
-                  } else {
-                    await provider.setAppLockEnabled(false);
-                  }
-                },
-              ),
-              const SizedBox(height: 8),
-              // Notifications Toggle & Time Picker
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n.translate('daily_reminders'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: themeColors.textColor,
-                  ),
-                ),
-                subtitle: Text(
-                  l10n.translate('daily_reminders_sub'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: themeColors.textColor.withValues(alpha: 0.7),
-                  ),
-                ),
-                value: provider.notificationEnabled,
-                activeThumbColor: const Color(0xFF73B8A7),
-                onChanged: (val) => provider.setNotificationEnabled(val),
-              ),
-              if (provider.notificationEnabled) ...[
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    l10n.translate('reminder_time'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: themeColors.textColor,
-                    ),
-                  ),
-                  trailing: TextButton(
-                    onPressed: () async {
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: provider.reminderTime,
-                      );
-                      if (picked != null) {
-                        await provider.setReminderTime(picked);
-                      }
-                    },
+                  Expanded(
                     child: Text(
-                      provider.reminderTime.format(context),
+                      l10n.translate('settings_title'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
+                        fontFamily: 'serif',
+                        fontFamilyFallback: const ['Georgia', 'Times New Roman'],
                         color: themeColors.textColor,
                       ),
                     ),
                   ),
+                  IconButton(
+                    icon: Icon(Icons.close, color: themeColors.textColor, size: 20),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Cloud Sync Section Button
+                      Material(
+                        color: themeColors.backgroundColor,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            Navigator.pop(context);
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (_) => const AccountSyncSheet(),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: themeColors.outlineColor.withValues(alpha: 0.2)),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.cloud_sync_outlined, color: themeColors.textColor),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Account & Cloud Sync',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: themeColors.textColor,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Sync habits across multiple devices (Optional)',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: themeColors.textColor.withValues(alpha: 0.7),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(Icons.chevron_right, color: themeColors.textColor),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Paper Themes Section
+                      Text(
+                        l10n.translate('paper_theme'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: themeColors.textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _buildThemeChip(context, provider, AppThemeMode.warmBeige, 'Warm Beige'),
+                          _buildThemeChip(context, provider, AppThemeMode.dotGridCream, 'Dot-Grid Cream'),
+                          _buildThemeChip(context, provider, AppThemeMode.sagePaper, 'Sage Paper'),
+                          _buildThemeChip(context, provider, AppThemeMode.warmCharcoal, 'Warm Charcoal'),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // Week Palette Section
+                      Text(
+                        l10n.translate('week_palette'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: themeColors.textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _buildPaletteChip(context, provider, WeekPalette.classic, 'Classic'),
+                          _buildPaletteChip(context, provider, WeekPalette.earthTones, 'Earth Tones'),
+                          _buildPaletteChip(context, provider, WeekPalette.matchaCream, 'Matcha & Cream'),
+                          _buildPaletteChip(context, provider, WeekPalette.monochrome, 'Monochrome'),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // Language Switcher
+                      Text(
+                        l10n.translate('language'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: themeColors.textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          ChoiceChip(
+                            label: const Text('English'),
+                            selected: provider.locale.languageCode == 'en',
+                            selectedColor: themeColors.textColor,
+                            backgroundColor: themeColors.backgroundColor,
+                            labelStyle: TextStyle(
+                              color: provider.locale.languageCode == 'en' ? themeColors.backgroundColor : themeColors.textColor,
+                              fontSize: 12,
+                            ),
+                            onSelected: (_) => provider.setLocale(const Locale('en')),
+                          ),
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: const Text('العربية'),
+                            selected: provider.locale.languageCode == 'ar',
+                            selectedColor: themeColors.textColor,
+                            backgroundColor: themeColors.backgroundColor,
+                            labelStyle: TextStyle(
+                              color: provider.locale.languageCode == 'ar' ? themeColors.backgroundColor : themeColors.textColor,
+                              fontSize: 12,
+                            ),
+                            onSelected: (_) => provider.setLocale(const Locale('ar')),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // Mark Style Section
+                      Text(
+                        l10n.translate('check_mark_style'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: themeColors.textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _buildMarkChip(context, provider, MarkStyle.pastelFill, label: 'Pastel Fill'),
+                          _buildMarkChip(
+                            context,
+                            provider,
+                            MarkStyle.handDrawnCheck,
+                            label: 'Hand Check',
+                            icon: Icons.check,
+                          ),
+                          _buildMarkChip(
+                            context,
+                            provider,
+                            MarkStyle.cross,
+                            label: 'Cross',
+                            icon: Icons.close,
+                          ),
+                          _buildMarkChip(context, provider, MarkStyle.solidDot, label: 'Solid Dot'),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // Pen Sound Toggle
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          l10n.translate('pen_sound'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: themeColors.textColor,
+                          ),
+                        ),
+                        subtitle: Text(
+                          l10n.translate('pen_sound_sub'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: themeColors.textColor.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        value: provider.soundEnabled,
+                        activeThumbColor: const Color(0xFF73B8A7),
+                        onChanged: (val) => provider.setSoundEnabled(val),
+                      ),
+                      const SizedBox(height: 8),
+                      // App Lock Toggle
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          l10n.translate('app_lock'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: themeColors.textColor,
+                          ),
+                        ),
+                        subtitle: Text(
+                          l10n.translate('app_lock_sub'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: themeColors.textColor.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        value: provider.appLockEnabled,
+                        activeThumbColor: const Color(0xFF73B8A7),
+                        onChanged: (val) async {
+                          if (val) {
+                            await _showPinSetupDialog(context, provider);
+                          } else {
+                            await provider.setAppLockEnabled(false);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      // Notifications Toggle & Time Picker
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          l10n.translate('daily_reminders'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: themeColors.textColor,
+                          ),
+                        ),
+                        subtitle: Text(
+                          l10n.translate('daily_reminders_sub'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: themeColors.textColor.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        value: provider.notificationEnabled,
+                        activeThumbColor: const Color(0xFF73B8A7),
+                        onChanged: (val) => provider.setNotificationEnabled(val),
+                      ),
+                      if (provider.notificationEnabled) ...[
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            l10n.translate('reminder_time'),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: themeColors.textColor,
+                            ),
+                          ),
+                          trailing: TextButton(
+                            onPressed: () async {
+                              final picked = await showTimePicker(
+                                context: context,
+                                initialTime: provider.reminderTime,
+                              );
+                              if (picked != null) {
+                                await provider.setReminderTime(picked);
+                              }
+                            },
+                            child: Text(
+                              provider.reminderTime.format(context),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: themeColors.textColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
-              ],
-              const SizedBox(height: 16),
+              ),
             ],
           ),
         ),

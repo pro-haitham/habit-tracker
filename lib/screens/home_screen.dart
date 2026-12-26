@@ -290,6 +290,7 @@ class HomeScreen extends StatelessWidget {
         showModalBottomSheet(
           context: context,
           isScrollControlled: true,
+          useSafeArea: true,
           backgroundColor: Colors.transparent,
           builder: (_) => const AccountSyncSheet(),
         );
@@ -355,6 +356,7 @@ class HomeScreen extends StatelessWidget {
             showModalBottomSheet(
               context: context,
               isScrollControlled: true,
+              useSafeArea: true,
               backgroundColor: Colors.transparent,
               builder: (_) => MonthlyStatsSheet(
                 weeklyHabits: provider.weeklyHabits,
@@ -390,117 +392,145 @@ class HomeScreen extends StatelessWidget {
             showModalBottomSheet(
               context: context,
               isScrollControlled: true,
+              useSafeArea: true,
+              enableDrag: true,
+              isDismissible: true,
               backgroundColor: Colors.transparent,
               builder: (_) => const SettingsSheet(),
             );
           },
         ),
-        PopupMenuButton<String>(
-          icon: Icon(
-            Icons.more_vert,
-            color: themeColors.textColor,
-            size: 19,
+        SizedBox(
+          width: 32,
+          height: 32,
+          child: PopupMenuButton<String>(
+            icon: Icon(
+              Icons.more_vert,
+              color: themeColors.textColor,
+              size: 19,
+            ),
+            padding: EdgeInsets.zero,
+            color: themeColors.cardBackground,
+            onSelected: (value) async {
+              switch (value) {
+                case 'apply_tpl':
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => HabitTemplatesSheet(
+                      themeColors: themeColors,
+                      onApplyTemplate: (items, applyAll) {
+                        provider.applyTemplate(items, applyAll);
+                      },
+                    ),
+                  );
+                  break;
+                case 'copy_prev':
+                  await provider.copyFromPreviousMonth();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Copied habits from previous month')),
+                    );
+                  }
+                  break;
+                case 'sync_w1':
+                  await provider.syncWeek1ToAllWeeks();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Synced Week 1 habits to all weeks')),
+                    );
+                  }
+                  break;
+                case 'clear_month':
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      backgroundColor: themeColors.cardBackground,
+                      title: const Text('Clear Current Month?'),
+                      content: const Text('This will reset all completions for this month.'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('Clear', style: TextStyle(color: Colors.red)),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirm == true) {
+                    await provider.clearCurrentMonth();
+                  }
+                  break;
+                case 'toggle_w5':
+                  await provider.toggleWeek5();
+                  break;
+                case 'export_backup':
+                  await _handleExportBackup(context);
+                  break;
+                case 'import_backup':
+                  await _handleImportBackup(context, provider);
+                  break;
+              }
+            },
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+              PopupMenuItem<String>(
+                value: 'apply_tpl',
+                child: Text(
+                  l10n.translate('apply_template'),
+                  style: TextStyle(color: themeColors.textColor),
+                ),
+              ),
+              const PopupMenuDivider(),
+              PopupMenuItem<String>(
+                value: 'copy_prev',
+                child: Text(
+                  l10n.translate('copy_prev_month'),
+                  style: TextStyle(color: themeColors.textColor),
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'sync_w1',
+                child: Text(
+                  l10n.translate('sync_w1'),
+                  style: TextStyle(color: themeColors.textColor),
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'clear_month',
+                child: Text(
+                  l10n.translate('clear_month'),
+                  style: TextStyle(color: themeColors.textColor),
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'toggle_w5',
+                child: Text(
+                  l10n.translate('toggle_w5'),
+                  style: TextStyle(color: themeColors.textColor),
+                ),
+              ),
+              const PopupMenuDivider(),
+              PopupMenuItem<String>(
+                value: 'export_backup',
+                child: Text(
+                  l10n.translate('export_backup'),
+                  style: TextStyle(color: themeColors.textColor),
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'import_backup',
+                child: Text(
+                  l10n.translate('import_backup'),
+                  style: TextStyle(color: themeColors.textColor),
+                ),
+              ),
+            ],
           ),
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-          color: themeColors.cardBackground,
-          onSelected: (value) async {
-            switch (value) {
-              case 'apply_tpl':
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => HabitTemplatesSheet(
-                    themeColors: themeColors,
-                    onApplyTemplate: (items, applyAll) {
-                      provider.applyTemplate(items, applyAll);
-                    },
-                  ),
-                );
-                break;
-              case 'copy_prev':
-                await provider.copyFromPreviousMonth();
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Copied habits from previous month')),
-                  );
-                }
-                break;
-              case 'sync_w1':
-                await provider.syncWeek1ToAllWeeks();
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Synced Week 1 habits to all weeks')),
-                  );
-                }
-                break;
-              case 'clear_month':
-                final confirm = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    backgroundColor: themeColors.cardBackground,
-                    title: const Text('Clear Current Month?'),
-                    content: const Text('This will reset all completions for this month.'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: const Text('Cancel'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('Clear', style: TextStyle(color: Colors.red)),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirm == true) {
-                  await provider.clearCurrentMonth();
-                }
-                break;
-              case 'toggle_w5':
-                await provider.toggleWeek5();
-                break;
-              case 'export_backup':
-                await _handleExportBackup(context);
-                break;
-              case 'import_backup':
-                await _handleImportBackup(context, provider);
-                break;
-            }
-          },
-          itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-            PopupMenuItem<String>(
-              value: 'apply_tpl',
-              child: Text(l10n.translate('apply_template')),
-            ),
-            const PopupMenuDivider(),
-            PopupMenuItem<String>(
-              value: 'copy_prev',
-              child: Text(l10n.translate('copy_prev_month')),
-            ),
-            PopupMenuItem<String>(
-              value: 'sync_w1',
-              child: Text(l10n.translate('sync_w1')),
-            ),
-            PopupMenuItem<String>(
-              value: 'clear_month',
-              child: Text(l10n.translate('clear_month')),
-            ),
-            PopupMenuItem<String>(
-              value: 'toggle_w5',
-              child: Text(l10n.translate('toggle_w5')),
-            ),
-            const PopupMenuDivider(),
-            PopupMenuItem<String>(
-              value: 'export_backup',
-              child: Text(l10n.translate('export_backup')),
-            ),
-            PopupMenuItem<String>(
-              value: 'import_backup',
-              child: Text(l10n.translate('import_backup')),
-            ),
-          ],
         ),
       ],
     );

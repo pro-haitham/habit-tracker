@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:habittracker/data/database_helper.dart';
 import 'package:habittracker/controllers/habit_tracker_provider.dart';
+import 'package:habittracker/models/app_settings.dart';
 import 'package:habittracker/screens/home_screen.dart';
 import 'package:habittracker/widgets/dashed_pill_header.dart';
 import 'package:habittracker/widgets/day_circle.dart';
+import 'package:habittracker/widgets/habit_templates_sheet.dart';
+import 'package:habittracker/l10n/app_localizations.dart';
 
 void main() {
   late Database db;
@@ -92,7 +96,6 @@ void main() {
   });
 
   testWidgets('HomeScreen loads and renders on narrow 360x800 phone viewport with visible settings icon', (WidgetTester tester) async {
-    // Set narrow 360 x 800 physical size
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -120,7 +123,6 @@ void main() {
     expect(find.textContaining('Month:'), findsOneWidget);
     expect(find.text('Week 1'), findsOneWidget);
 
-    // Verify settings icon is visible and tappable without RenderFlex overflow
     final settingsFinder = find.byKey(const ValueKey('settings_icon_button'));
     expect(settingsFinder, findsOneWidget);
 
@@ -128,5 +130,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Stationery Settings'), findsOneWidget);
+  });
+
+  testWidgets('HabitTemplatesSheet renders cleanly on 360x800 viewport with zero overflow', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizationsDelegate(),
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('en'), Locale('ar')],
+        home: Scaffold(
+          body: HabitTemplatesSheet(
+            themeColors: ThemeColors.get(AppThemeMode.warmBeige),
+            onApplyTemplate: (items, applyToAll) {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('Habit Templates'), findsOneWidget);
+    expect(find.text('Current Week'), findsAtLeastNWidgets(1));
+    expect(find.text('All Weeks'), findsAtLeastNWidgets(1));
   });
 }

@@ -247,17 +247,40 @@ class HabitTrackerProvider extends ChangeNotifier {
       final targetWeeks = applyToAllWeeks ? (_showWeek5 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]) : [1];
 
       for (final w in targetWeeks) {
-        int order = 0;
-        for (final item in items) {
-          final habit = Habit(
+        final existingWeekHabits = _habits.where((h) => h.weekNumber == w).toList();
+        final blankHabits = existingWeekHabits.where((h) => h.habitName.trim().isEmpty).toList();
+
+        int itemIndex = 0;
+        // 1. Fill/replace existing blank habit rows first
+        for (final blankHabit in blankHabits) {
+          if (itemIndex < items.length) {
+            final item = items[itemIndex];
+            final updated = blankHabit.copyWith(
+              habitName: _locale.languageCode == 'ar' ? item.nameAr : item.nameEn,
+              weeklyTarget: item.weeklyTarget,
+            );
+            await db.updateHabit(updated);
+            itemIndex++;
+          }
+        }
+
+        // 2. Insert any remaining template items as new rows
+        while (itemIndex < items.length) {
+          final item = items[itemIndex];
+          final nextOrder = existingWeekHabits.isEmpty
+              ? 0
+              : existingWeekHabits.map((h) => h.sortOrder).fold(0, (maxVal, curr) => curr > maxVal ? curr : maxVal) + 1;
+
+          final newHabit = Habit(
             monthKey: activeMonthKey,
             weekNumber: w,
             habitName: _locale.languageCode == 'ar' ? item.nameAr : item.nameEn,
-            sortOrder: order++,
+            sortOrder: nextOrder + itemIndex,
             completions: List.filled(7, 0),
             weeklyTarget: item.weeklyTarget,
           );
-          await db.insertHabit(habit);
+          await db.insertHabit(newHabit);
+          itemIndex++;
         }
       }
 
