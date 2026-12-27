@@ -21,4 +21,30 @@
         android:layout_height="match_parent"
         android:divider="#26262A"
         android:dividerHeight="1dp" />
+
+    <LinearLayout
+        android:id="@+id/empty_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="No habits found.\nOpen Habit Tracker and add a habit first."
+            android:textColor="#9CA3AF"
+            android:textSize="14sp"
+            android:gravity="center"
+            android:paddingBottom="20dp" />
+
+        <Button
+            android:id="@+id/btn_open_app"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Open App"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#73B8A7" />
+    </LinearLayout>
 </LinearLayout>

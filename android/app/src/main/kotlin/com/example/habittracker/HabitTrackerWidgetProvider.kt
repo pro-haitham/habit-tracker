@@ -53,20 +53,24 @@ class HabitTrackerWidgetProvider : AppWidgetProvider() {
                     }
                 }
 
+                // Config PendingIntent to launch WidgetConfigActivity on tap
+                val configIntent = Intent(context, WidgetConfigActivity::class.java).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+                val configPendingIntent = PendingIntent.getActivity(
+                    context,
+                    appWidgetId,
+                    configIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+
+                views.setOnClickPendingIntent(R.id.widget_title, configPendingIntent)
+                views.setOnClickPendingIntent(R.id.widget_subtitle, configPendingIntent)
+
                 if (targetHabit == null) {
                     views.setTextViewText(R.id.widget_title, "Tap to select a habit")
                     views.setTextViewText(R.id.widget_subtitle, "No habit selected")
-
-                    val configIntent = Intent(context, WidgetConfigActivity::class.java).apply {
-                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    }
-                    val configPendingIntent = PendingIntent.getActivity(
-                        context,
-                        appWidgetId,
-                        configIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
                     views.setOnClickPendingIntent(R.id.widget_root, configPendingIntent)
                     appWidgetManager.updateAppWidget(appWidgetId, views)
                     return

@@ -56,6 +56,18 @@ class NotificationService {
     return AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
+  Future<AndroidScheduleMode> _getAlarmScheduleMode() async {
+    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (androidPlugin != null) {
+      final canExact = await androidPlugin.canScheduleExactNotifications();
+      if (canExact == true) {
+        return AndroidScheduleMode.alarmClock;
+      }
+    }
+    return AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
   Future<void> scheduleDailyReminder({
     required TimeOfDay time,
     String title = 'Habit Tracker Reminder',
@@ -81,7 +93,7 @@ class NotificationService {
     }
 
     const androidDetails = AndroidNotificationDetails(
-      'daily_reminders_channel_v2',
+      'daily_reminders_channel_v3',
       'Daily Reminders',
       channelDescription: 'Daily reminders for habit check-ins',
       importance: Importance.max,
@@ -130,7 +142,7 @@ class NotificationService {
     }
 
     const androidDetails = AndroidNotificationDetails(
-      'habit_reminders_channel_v2',
+      'habit_reminders_channel_v3',
       'Habit Reminders',
       channelDescription: 'Daily reminders for specific habits',
       importance: Importance.max,
@@ -139,7 +151,7 @@ class NotificationService {
       enableVibration: true,
     );
 
-    final scheduleMode = await _getScheduleMode();
+    final scheduleMode = await _getAlarmScheduleMode();
 
     await _plugin.zonedSchedule(
       id: notifId,
