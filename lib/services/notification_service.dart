@@ -1,106 +1,138 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 
 class NotificationService {
   static final NotificationService instance = NotificationService._init();
-  final FlutterLocalNotificationsPlugin _notificationsPlugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
   NotificationService._init();
 
-  Future<void> init() async {
-    if (kIsWeb || _initialized) return;
+  Future<void> initialize() async {
+    if (_initialized || kIsWeb) return;
 
-    try {
-      tz.initializeTimeZones();
+    tz.initializeTimeZones();
 
-      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const iosInit = DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      );
+    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const initSettings = InitializationSettings(android: androidSettings);
 
-      const initSettings = InitializationSettings(
-        android: androidInit,
-        iOS: iosInit,
-      );
-
-      await _notificationsPlugin.initialize(settings: initSettings);
-      _initialized = true;
-    } catch (e) {
-      debugPrint('Notification init error: $e');
-    }
+    await _plugin.initialize(settings: initSettings);
+    _initialized = true;
   }
 
   Future<bool> requestPermission() async {
     if (kIsWeb) return false;
-    try {
-      final androidImplementation = _notificationsPlugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      final granted = await androidImplementation?.requestNotificationsPermission();
+    await initialize();
+
+    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (androidPlugin != null) {
+      final granted = await androidPlugin.requestNotificationsPermission();
       return granted ?? false;
-    } catch (e) {
-      debugPrint('Permission request error: $e');
-      return false;
     }
+    return false;
   }
 
-  Future<void> scheduleDailyReminder({required TimeOfDay time}) async {
+  Future<void> scheduleDailyReminder({
+    required TimeOfDay time,
+    String title = 'Habit Tracker Reminder',
+    String body = 'Time to check off your habits for today!',
+  }) async {
     if (kIsWeb) return;
-    await init();
+    await initialize();
 
-    try {
-      await _notificationsPlugin.cancelAll();
+    await _plugin.cancel(id: 0); // Cancel previous general reminder
 
-      final now = DateTime.now();
-      var scheduledDate = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        time.hour,
-        time.minute,
-      );
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduledDate = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      time.hour,
+      time.minute,
+    );
 
-      if (scheduledDate.isBefore(now)) {
-        scheduledDate = scheduledDate.add(const Duration(days: 1));
-      }
-
-      final tzScheduled = tz.TZDateTime.from(scheduledDate, tz.local);
-
-      const androidDetails = AndroidNotificationDetails(
-        'habit_tracker_daily',
-        'Daily Habit Reminder',
-        channelDescription: 'Daily reminder to fill in your stationery habit tracker',
-        importance: Importance.high,
-        priority: Priority.high,
-      );
-
-      const details = NotificationDetails(android: androidDetails);
-
-      await _notificationsPlugin.zonedSchedule(
-        id: 0,
-        title: 'Habit Tracker',
-        body: 'Time to check off your habits for today!',
-        scheduledDate: tzScheduled,
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
-    } catch (e) {
-      debugPrint('Schedule notification error: $e');
+    if (scheduledDate.isBefore(now)) {
+      scheduledDate = scheduledDate.add(const Duration(days: 1));
     }
+
+    const androidDetails = AndroidNotificationDetails(
+      'daily_reminders_channel',
+      'Daily Reminders',
+      channelDescription: 'Daily reminders for habit check-ins',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+
+    await _plugin.zonedSchedule(
+      id: 0,
+      title: title,
+      body: body,
+      scheduledDate: scheduledDate,
+      notificationDetails: const NotificationDetails(android: androidDetails),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  Future<void> scheduleHabitReminder({
+    required int habitId,
+    required String habitName,
+    required int hour,
+    required int minute,
+  }) async {
+    if (kIsWeb) return;
+    await initialize();
+
+    final notifId = habitId.hashCode & 0x7FFFFFFF;
+    await cancelHabitReminder(habitId);
+
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduledDate = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+
+    if (scheduledDate.isBefore(now)) {
+      scheduledDate = scheduledDate.add(const Duration(days: 1));
+    }
+
+    const androidDetails = AndroidNotificationDetails(
+      'habit_reminders_channel',
+      'Habit Reminders',
+      channelDescription: 'Daily reminders for specific habits',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+
+    await _plugin.zonedSchedule(
+      id: notifId,
+      title: 'Habit Reminder',
+      body: 'Time for: $habitName',
+      scheduledDate: scheduledDate,
+      notificationDetails: const NotificationDetails(android: androidDetails),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  Future<void> cancelHabitReminder(int habitId) async {
+    if (kIsWeb) return;
+    await initialize();
+    final notifId = habitId.hashCode & 0x7FFFFFFF;
+    await _plugin.cancel(id: notifId);
   }
 
   Future<void> cancelReminders() async {
     if (kIsWeb) return;
-    try {
-      await _notificationsPlugin.cancelAll();
-    } catch (e) {
-      debugPrint('Cancel notifications error: $e');
-    }
+    await _plugin.cancelAll();
   }
 }

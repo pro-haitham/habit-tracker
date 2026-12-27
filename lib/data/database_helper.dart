@@ -37,7 +37,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -52,7 +52,9 @@ class DatabaseHelper {
         habit_name TEXT NOT NULL,
         sort_order INTEGER NOT NULL,
         completions TEXT NOT NULL,
-        weekly_target INTEGER NOT NULL DEFAULT 7
+        weekly_target INTEGER NOT NULL DEFAULT 7,
+        reminder_hour INTEGER,
+        reminder_minute INTEGER
       )
     ''');
 
@@ -76,6 +78,12 @@ class DatabaseHelper {
     if (oldVersion < 3) {
       try {
         await db.execute('ALTER TABLE habits ADD COLUMN weekly_target INTEGER NOT NULL DEFAULT 7');
+      } catch (_) {}
+    }
+    if (oldVersion < 4) {
+      try {
+        await db.execute('ALTER TABLE habits ADD COLUMN reminder_hour INTEGER');
+        await db.execute('ALTER TABLE habits ADD COLUMN reminder_minute INTEGER');
       } catch (_) {}
     }
   }
@@ -256,6 +264,8 @@ class DatabaseHelper {
           sortOrder: h.sortOrder,
           completions: List.filled(7, 0),
           weeklyTarget: h.weeklyTarget,
+          reminderHour: h.reminderHour,
+          reminderMinute: h.reminderMinute,
         );
         await insertHabit(newHabit);
       }
@@ -275,6 +285,8 @@ class DatabaseHelper {
         sortOrder: h.sortOrder,
         completions: List.filled(7, 0),
         weeklyTarget: h.weeklyTarget,
+        reminderHour: h.reminderHour,
+        reminderMinute: h.reminderMinute,
       );
       batch.insert('habits', newHabit.toMap());
     }
@@ -298,6 +310,8 @@ class DatabaseHelper {
             sortOrder: w1Habit.sortOrder,
             completions: List.filled(7, 0),
             weeklyTarget: w1Habit.weeklyTarget,
+            reminderHour: w1Habit.reminderHour,
+            reminderMinute: w1Habit.reminderMinute,
           );
           await insertHabit(newHabit);
         }
@@ -324,6 +338,8 @@ class DatabaseHelper {
           sortOrder: w1Habit.sortOrder,
           completions: List.filled(7, 0),
           weeklyTarget: w1Habit.weeklyTarget,
+          reminderHour: w1Habit.reminderHour,
+          reminderMinute: w1Habit.reminderMinute,
         );
         batch.insert('habits', newHabit.toMap());
       }

@@ -8,6 +8,8 @@ class Habit {
   final int sortOrder;
   final List<int> completions; // Length 7: 0 = empty, 1 = completed, 2 = skipped
   final int weeklyTarget; // 1 to 7, default 7
+  final int? reminderHour; // 0 to 23
+  final int? reminderMinute; // 0 to 59
 
   Habit({
     this.id,
@@ -17,6 +19,8 @@ class Habit {
     required this.sortOrder,
     List<int>? completions,
     int? weeklyTarget,
+    this.reminderHour,
+    this.reminderMinute,
   })  : completions = completions ?? List.filled(7, 0),
         weeklyTarget = weeklyTarget ?? 7;
 
@@ -28,6 +32,9 @@ class Habit {
     int? sortOrder,
     List<int>? completions,
     int? weeklyTarget,
+    int? reminderHour,
+    int? reminderMinute,
+    bool clearReminder = false,
   }) {
     return Habit(
       id: id ?? this.id,
@@ -39,6 +46,8 @@ class Habit {
           ? List<int>.from(completions)
           : List<int>.from(this.completions),
       weeklyTarget: weeklyTarget ?? this.weeklyTarget,
+      reminderHour: clearReminder ? null : (reminderHour ?? this.reminderHour),
+      reminderMinute: clearReminder ? null : (reminderMinute ?? this.reminderMinute),
     );
   }
 
@@ -51,6 +60,8 @@ class Habit {
       'sort_order': sortOrder,
       'completions': jsonEncode(completions),
       'weekly_target': weeklyTarget,
+      'reminder_hour': reminderHour,
+      'reminder_minute': reminderMinute,
     };
   }
 
@@ -80,6 +91,8 @@ class Habit {
       sortOrder: map['sort_order'] as int? ?? 0,
       completions: parsedCompletions,
       weeklyTarget: map['weekly_target'] as int? ?? 7,
+      reminderHour: map['reminder_hour'] as int?,
+      reminderMinute: map['reminder_minute'] as int?,
     );
   }
 }

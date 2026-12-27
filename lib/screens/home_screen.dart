@@ -690,8 +690,8 @@ class HomeScreen extends StatelessWidget {
                                 soundEnabled: provider.soundEnabled,
                                 textColor: themeColors.textColor,
                                 isDark: themeColors.isDark,
-                                onUpdateHabitName: (habit, newName) {
-                                  provider.updateHabitName(habit, newName);
+                                onUpdateHabitName: (habit, newName, remHour, remMin) {
+                                  provider.updateHabitName(habit, newName, reminderHour: remHour, reminderMinute: remMin);
                                   CloudSyncService.instance.pushMonthDataDebounced(
                                     monthKey: provider.activeMonthKey,
                                     habits: provider.habits,

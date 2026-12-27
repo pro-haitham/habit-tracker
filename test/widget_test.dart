@@ -25,7 +25,7 @@ void main() {
   setUp(() async {
     db = await openDatabase(
       inMemoryDatabasePath,
-      version: 3,
+      version: 4,
       onCreate: (database, version) async {
         await database.execute('''
           CREATE TABLE habits (
@@ -35,7 +35,9 @@ void main() {
             habit_name TEXT NOT NULL,
             sort_order INTEGER NOT NULL,
             completions TEXT NOT NULL,
-            weekly_target INTEGER NOT NULL DEFAULT 7
+            weekly_target INTEGER NOT NULL DEFAULT 7,
+            reminder_hour INTEGER,
+            reminder_minute INTEGER
           )
         ''');
 

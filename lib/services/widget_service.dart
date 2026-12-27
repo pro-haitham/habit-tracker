@@ -1,10 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import '../models/habit.dart';
 
 class WidgetService {
   static Future<void> updateTodayWidget({
-    required List<Habit> currentWeekHabits,
+    required List<Habit> allHabits,
     required String monthDisplay,
   }) async {
     if (kIsWeb) return;
@@ -12,20 +13,51 @@ class WidgetService {
     try {
       final now = DateTime.now();
       final dayIndex = now.weekday % 7; // 0=Sun, 1=Mon, ..., 6=Sat
-      final days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      final todayName = days[dayIndex];
+      final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
 
-      final habitNames = currentWeekHabits
-          .where((h) => h.habitName.trim().isNotEmpty)
-          .map((h) {
-            final state = h.completions[dayIndex];
-            final mark = state == 1 ? "✓" : (state == 2 ? "—" : "○");
-            return '$mark ${h.habitName}';
-          })
-          .join('\n');
+      final List<Map<String, dynamic>> widgetHabits = [];
 
-      await HomeWidget.saveWidgetData<String>('today_date', '$todayName, $monthDisplay');
-      await HomeWidget.saveWidgetData<String>('today_habits', habitNames.isEmpty ? 'No habits set for today' : habitNames);
+      final validHabits = allHabits.where((h) => h.habitName.trim().isNotEmpty).toList();
+
+      for (final habit in validHabits) {
+        final completedToday = habit.completions[dayIndex] == 1;
+
+        // Calculate current streak
+        int currentStreak = 0;
+        for (int i = dayIndex; i >= 0; i--) {
+          if (habit.completions[i] == 1 || habit.completions[i] == 2) {
+            currentStreak++;
+          } else {
+            break;
+          }
+        }
+
+        final List<String> completionDates = [];
+        if (completedToday) {
+          completionDates.add(todayStr);
+        }
+
+        // Color palette based on week number
+        const weekColors = {
+          1: '#E07A85',
+          2: '#68B3A0',
+          3: '#C28C2C',
+          4: '#3E6399',
+          5: '#8B7BB8',
+        };
+
+        widgetHabits.add({
+          'id': habit.id ?? habit.sortOrder,
+          'title': habit.habitName,
+          'streak': currentStreak > 0 ? '$currentStreak day streak' : 'Target: ${habit.weeklyTarget}x/wk',
+          'completedToday': completedToday,
+          'colorHex': weekColors[habit.weekNumber] ?? '#E07A85',
+          'completionDates': completionDates,
+        });
+      }
+
+      final jsonStr = jsonEncode(widgetHabits);
+      await HomeWidget.saveWidgetData<String>('widget_habits_json', jsonStr);
 
       await HomeWidget.updateWidget(
         name: 'HabitTrackerWidgetProvider',

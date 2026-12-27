@@ -164,8 +164,12 @@ class HabitTrackerProvider extends ChangeNotifier {
     await loadHabits();
   }
 
-  Future<void> updateHabitName(Habit habit, String newName) async {
-    final updatedHabit = habit.copyWith(habitName: newName);
+  Future<void> updateHabitName(Habit habit, String newName, {int? reminderHour, int? reminderMinute}) async {
+    final updatedHabit = habit.copyWith(
+      habitName: newName,
+      reminderHour: reminderHour,
+      reminderMinute: reminderMinute,
+    );
     final index = _habits.indexWhere((h) => h.id == habit.id);
     if (index != -1) {
       _habits[index] = updatedHabit;
@@ -285,6 +289,7 @@ class HabitTrackerProvider extends ChangeNotifier {
       }
 
       _habits = await db.getHabitsForMonth(activeMonthKey);
+      _syncWidgetData();
     } catch (e) {
       debugPrint('Error applying template: $e');
     } finally {
@@ -488,11 +493,8 @@ class HabitTrackerProvider extends ChangeNotifier {
   }
 
   void _syncWidgetData() {
-    final now = DateTime.now();
-    final weekNum = ((now.day - 1) ~/ 7) + 1;
-    final currentWeekHabits = weeklyHabits[weekNum] ?? [];
     WidgetService.updateTodayWidget(
-      currentWeekHabits: currentWeekHabits,
+      allHabits: _habits,
       monthDisplay: activeMonthDisplay,
     );
   }

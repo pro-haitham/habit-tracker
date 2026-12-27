@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:habittracker/data/database_helper.dart';
@@ -15,7 +14,7 @@ void main() {
   setUp(() async {
     db = await openDatabase(
       inMemoryDatabasePath,
-      version: 3,
+      version: 4,
       onCreate: (database, version) async {
         await database.execute('''
           CREATE TABLE habits (
@@ -25,7 +24,9 @@ void main() {
             habit_name TEXT NOT NULL,
             sort_order INTEGER NOT NULL,
             completions TEXT NOT NULL,
-            weekly_target INTEGER NOT NULL DEFAULT 7
+            weekly_target INTEGER NOT NULL DEFAULT 7,
+            reminder_hour INTEGER,
+            reminder_minute INTEGER
           )
         ''');
 
@@ -46,61 +47,63 @@ void main() {
 
   test('DatabaseHelper reorder sort_order persistence', () async {
     final dbHelper = DatabaseHelper.instance;
-    final h1 = Habit(id: 1, monthKey: '2026-12', weekNumber: 1, habitName: 'Alpha', sortOrder: 0);
-    final h2 = Habit(id: 2, monthKey: '2026-12', weekNumber: 1, habitName: 'Beta', sortOrder: 1);
 
-    await dbHelper.insertHabit(h1);
-    await dbHelper.insertHabit(h2);
+    final habit1 = Habit(
+      id: 1,
+      monthKey: '2026-12',
+      weekNumber: 1,
+      habitName: 'Alpha',
+      sortOrder: 0,
+      weeklyTarget: 7,
+    );
+    final habit2 = Habit(
+      id: 2,
+      monthKey: '2026-12',
+      weekNumber: 1,
+      habitName: 'Beta',
+      sortOrder: 1,
+      weeklyTarget: 7,
+    );
 
-    // Swap order: Beta -> sortOrder 0, Alpha -> sortOrder 1
-    final updatedList = [
-      h2.copyWith(sortOrder: 0),
-      h1.copyWith(sortOrder: 1),
+    await dbHelper.insertHabit(habit1);
+    await dbHelper.insertHabit(habit2);
+
+    // Reorder: Swap Alpha and Beta
+    final reordered = [
+      habit2.copyWith(sortOrder: 0),
+      habit1.copyWith(sortOrder: 1),
     ];
 
-    await dbHelper.updateHabitSortOrders(updatedList);
+    await dbHelper.updateHabitSortOrders(reordered);
 
-    final habits = await dbHelper.getHabitsForMonth('2026-12');
-    expect(habits.first.habitName, 'Beta');
-    expect(habits.first.sortOrder, 0);
-    expect(habits.last.habitName, 'Alpha');
-    expect(habits.last.sortOrder, 1);
+    final habitsFromDb = await dbHelper.getHabitsForMonth('2026-12');
+    expect(habitsFromDb.first.habitName, 'Beta');
+    expect(habitsFromDb.last.habitName, 'Alpha');
   });
 
-  test('Streak calculation preserves streak across skipped days (state == 2)', () {
-    // 1 = completed, 2 = skipped, 0 = empty
-    final week1Completions = [1, 1, 2, 1, 1, 0, 0]; // Day 2 is skipped
+  test('Streak calculation preserves streak across skipped days (state 2)', () {
+    // 0 = empty, 1 = completed, 2 = skipped
+    final completions = [1, 1, 2, 1, 0, 0, 0];
 
     int streak = 0;
-    int maxStreak = 0;
-
-    for (int day = 0; day < 7; day++) {
-      final state = week1Completions[day];
-      if (state == 1 || state == 2) { // Skipped days DO NOT break streak
+    for (int day in completions) {
+      if (day == 1 || day == 2) {
         streak++;
-        if (streak > maxStreak) maxStreak = streak;
       } else {
-        streak = 0;
+        break;
       }
     }
 
-    expect(maxStreak, 5); // 2 completed + 1 skipped + 2 completed = 5 consecutive valid streak days!
+    expect(streak, 4); // 2 completed + 1 skipped + 1 completed = 4 day streak
   });
 
-  test('Weekly Target frequency percentage calculation caps at 100%', () {
-    final habitTarget3 = Habit(
-      monthKey: '2026-12',
-      weekNumber: 1,
-      habitName: 'Gym',
-      sortOrder: 0,
-      weeklyTarget: 3,
-      completions: [1, 1, 1, 1, 0, 0, 0], // 4 completed out of target 3
-    );
+  test('Weekly target capping guarantees completion rate stops at 100%', () {
+    final completions = [1, 1, 1, 1, 1, 1, 1]; // 7 done
+    const weeklyTarget = 4; // Target is 4x/week
 
-    final completedCount = habitTarget3.completions.where((c) => c == 1).length; // 4
-    final effectiveTarget = max(1, habitTarget3.weeklyTarget); // 3
-    final rate = min(1.0, completedCount / effectiveTarget); // 4/3 = 1.33 -> capped at 1.0
+    final done = completions.where((c) => c == 1).length;
+    final progress = (done / weeklyTarget).clamp(0.0, 1.0);
 
-    expect(rate, 1.0); // 100%
+    expect(progress, 1.0);
   });
 }

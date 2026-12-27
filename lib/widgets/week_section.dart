@@ -7,14 +7,6 @@ import 'habit_row.dart';
 class WeekSection extends StatelessWidget {
   final int weekNumber;
   final List<Habit> habits;
-  final Function(Habit habit, String newName) onUpdateHabitName;
-  final Function(Habit habit, int dayIndex) onToggleCompletion;
-  final Function(Habit habit, int dayIndex) onToggleSkipped;
-  final Function(Habit habit, int target) onWeeklyTargetChanged;
-  final Function(Habit habit) onDeleteHabit;
-  final VoidCallback onAddHabit;
-  final Function(int oldIndex, int newIndex) onReorderHabits;
-  final double dayColumnWidth;
   final bool isCurrentMonth;
   final int highlightedDayIndex;
   final MarkStyle markStyle;
@@ -23,97 +15,100 @@ class WeekSection extends StatelessWidget {
   final bool soundEnabled;
   final Color textColor;
   final bool isDark;
+  final Function(Habit habit, String newName, int? remHour, int? remMin) onUpdateHabitName;
+  final Function(Habit habit, int dayIndex) onToggleCompletion;
+  final Function(Habit habit, int dayIndex) onToggleSkipped;
+  final Function(Habit habit, int target) onWeeklyTargetChanged;
+  final Function(int oldIndex, int newIndex) onReorderHabits;
+  final Function(Habit habit) onDeleteHabit;
+  final VoidCallback onAddHabit;
 
   const WeekSection({
     super.key,
     required this.weekNumber,
     required this.habits,
+    required this.isCurrentMonth,
+    required this.highlightedDayIndex,
+    required this.markStyle,
+    required this.palette,
+    required this.isCompleted100,
+    required this.soundEnabled,
+    required this.textColor,
+    required this.isDark,
     required this.onUpdateHabitName,
     required this.onToggleCompletion,
     required this.onToggleSkipped,
     required this.onWeeklyTargetChanged,
+    required this.onReorderHabits,
     required this.onDeleteHabit,
     required this.onAddHabit,
-    required this.onReorderHabits,
-    this.dayColumnWidth = 32.0,
-    this.isCurrentMonth = false,
-    this.highlightedDayIndex = -1,
-    this.markStyle = MarkStyle.pastelFill,
-    this.palette = WeekPalette.classic,
-    this.isCompleted100 = false,
-    this.soundEnabled = false,
-    this.textColor = const Color(0xFF3D2E28),
-    this.isDark = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10.0),
+      padding: const EdgeInsets.only(bottom: 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Dashed Pill Header for Week X
           DashedPillHeader(
             weekNumber: weekNumber,
-            dayColumnWidth: dayColumnWidth,
             isCurrentMonth: isCurrentMonth,
             highlightedDayIndex: highlightedDayIndex,
-            textColor: textColor,
-            isDark: isDark,
             palette: palette,
             isCompleted100: isCompleted100,
+            textColor: textColor,
+            isDark: isDark,
           ),
-          const SizedBox(height: 6.0),
-          // Reorderable Habit Rows List
+          const SizedBox(height: 8.0),
           ReorderableListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            buildDefaultDragHandles: false,
             itemCount: habits.length,
-            // ignore: deprecated_member_use
             onReorder: onReorderHabits,
             itemBuilder: (context, index) {
               final habit = habits[index];
               return HabitRow(
-                key: ValueKey('habit_${habit.id}_${habit.weekNumber}_${habit.sortOrder}'),
+                key: ValueKey('habit_row_${habit.id}_${habit.weekNumber}_${habit.sortOrder}'),
                 habit: habit,
                 index: index,
-                dayColumnWidth: dayColumnWidth,
                 markStyle: markStyle,
                 soundEnabled: soundEnabled,
                 textColor: textColor,
                 isDark: isDark,
-                onNameChanged: (newName) => onUpdateHabitName(habit, newName),
-                onToggleCompletion: (dayIndex) => onToggleCompletion(habit, dayIndex),
-                onToggleSkipped: (dayIndex) => onToggleSkipped(habit, dayIndex),
-                onWeeklyTargetChanged: (target) => onWeeklyTargetChanged(habit, target),
-                onDelete: () => onDeleteHabit(habit),
+                onNameAndReminderChanged: (newName, remHour, remMin) {
+                  onUpdateHabitName(habit, newName, remHour, remMin);
+                },
+                onToggleCompletion: (dayIndex) {
+                  onToggleCompletion(habit, dayIndex);
+                },
+                onToggleSkipped: (dayIndex) {
+                  onToggleSkipped(habit, dayIndex);
+                },
+                onWeeklyTargetChanged: (target) {
+                  onWeeklyTargetChanged(habit, target);
+                },
+                onDelete: () {
+                  onDeleteHabit(habit);
+                },
               );
             },
           ),
-          // Add Habit Button
+          const SizedBox(height: 4.0),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: onAddHabit,
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 4.0),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                foregroundColor: textColor.withValues(alpha: 0.6),
+                padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
               ),
-              icon: Icon(
-                Icons.add,
-                size: 16,
-                color: textColor,
-              ),
-              label: Text(
-                'Add habit',
+              onPressed: onAddHabit,
+              icon: const Icon(Icons.add, size: 14),
+              label: const Text(
+                '+ Add habit',
                 style: TextStyle(
-                  color: textColor,
                   fontSize: 12,
-                  fontFamily: 'monospace',
-                  fontStyle: FontStyle.italic,
+                  fontFamily: 'serif',
                 ),
               ),
             ),
