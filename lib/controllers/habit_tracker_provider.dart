@@ -25,6 +25,11 @@ class HabitTrackerProvider extends ChangeNotifier {
   bool _notificationEnabled = false;
   TimeOfDay _reminderTime = const TimeOfDay(hour: 21, minute: 0);
 
+  // Onboarding & Customization Settings
+  bool _hasCompletedOnboarding = false;
+  int _firstDayOfWeek = DateTime.saturday; // 6 = Sat, 7 = Sun, 1 = Mon
+  int _habitGoalWeeks = 4; // 1, 3, 4, 9
+
   // App Lock
   bool _appLockEnabled = false;
   String _appLockPinHash = '';
@@ -47,6 +52,10 @@ class HabitTrackerProvider extends ChangeNotifier {
   bool get soundEnabled => _soundEnabled;
   bool get notificationEnabled => _notificationEnabled;
   TimeOfDay get reminderTime => _reminderTime;
+
+  bool get hasCompletedOnboarding => _hasCompletedOnboarding;
+  int get firstDayOfWeek => _firstDayOfWeek;
+  int get habitGoalWeeks => _habitGoalWeeks;
 
   bool get appLockEnabled => _appLockEnabled;
   String get appLockPinHash => _appLockPinHash;
@@ -104,6 +113,10 @@ class HabitTrackerProvider extends ChangeNotifier {
       final remHour = prefs.getInt('rem_hour') ?? 21;
       final remMin = prefs.getInt('rem_min') ?? 0;
 
+      final onboardingVal = prefs.getBool('has_completed_onboarding') ?? false;
+      final firstDayVal = prefs.getInt('first_day_of_week') ?? DateTime.saturday;
+      final goalWeeksVal = prefs.getInt('habit_goal_weeks') ?? 4;
+
       final lockVal = prefs.getBool('app_lock_enabled') ?? false;
       final pinHashVal = prefs.getString('app_lock_pin_hash') ?? '';
 
@@ -123,6 +136,10 @@ class HabitTrackerProvider extends ChangeNotifier {
       _soundEnabled = soundVal;
       _notificationEnabled = notifVal;
       _reminderTime = TimeOfDay(hour: remHour, minute: remMin);
+
+      _hasCompletedOnboarding = onboardingVal;
+      _firstDayOfWeek = firstDayVal;
+      _habitGoalWeeks = goalWeeksVal;
 
       _appLockEnabled = lockVal;
       _appLockPinHash = pinHashVal;
@@ -400,6 +417,27 @@ class HabitTrackerProvider extends ChangeNotifier {
   }
 
   // --- Settings Updating ---
+
+  Future<void> setHasCompletedOnboarding(bool val) async {
+    _hasCompletedOnboarding = val;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('has_completed_onboarding', val);
+  }
+
+  Future<void> setFirstDayOfWeek(int day) async {
+    _firstDayOfWeek = day;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('first_day_of_week', day);
+  }
+
+  Future<void> setHabitGoalWeeks(int weeks) async {
+    _habitGoalWeeks = weeks;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('habit_goal_weeks', weeks);
+  }
 
   Future<void> setThemeMode(AppThemeMode mode) async {
     _themeMode = mode;

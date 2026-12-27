@@ -15,6 +15,7 @@ class WeekSection extends StatelessWidget {
   final bool soundEnabled;
   final Color textColor;
   final bool isDark;
+  final int firstDayOfWeek;
   final Function(Habit habit, String newName, int? remHour, int? remMin) onUpdateHabitName;
   final Function(Habit habit, int dayIndex) onToggleCompletion;
   final Function(Habit habit, int dayIndex) onToggleSkipped;
@@ -35,6 +36,7 @@ class WeekSection extends StatelessWidget {
     required this.soundEnabled,
     required this.textColor,
     required this.isDark,
+    this.firstDayOfWeek = DateTime.saturday,
     required this.onUpdateHabitName,
     required this.onToggleCompletion,
     required this.onToggleSkipped,
@@ -59,6 +61,7 @@ class WeekSection extends StatelessWidget {
             isCompleted100: isCompleted100,
             textColor: textColor,
             isDark: isDark,
+            firstDayOfWeek: firstDayOfWeek,
           ),
           const SizedBox(height: 8.0),
           ReorderableListView.builder(

@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'controllers/habit_tracker_provider.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
 
 void main() async {
@@ -69,7 +70,9 @@ class HabitTrackerApp extends StatelessWidget {
                     fontFamily: 'serif',
                   ),
             ),
-            home: const HomeScreen(),
+            home: activeProvider.hasCompletedOnboarding
+                ? const HomeScreen()
+                : const OnboardingScreen(),
           );
         },
       ),

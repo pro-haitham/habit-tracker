@@ -641,18 +641,21 @@ class HomeScreen extends StatelessWidget {
                                     // Single-Row Header Layout on wider viewports
                                     return Row(
                                       children: [
-                                        Text(
-                                          l10n.translate('app_title'),
-                                          style: TextStyle(
-                                            fontSize: 26,
-                                            fontWeight: FontWeight.w900,
-                                            fontFamily: 'serif',
-                                            fontFamilyFallback: const ['Georgia', 'Times New Roman'],
-                                            color: themeColors.textColor,
-                                            letterSpacing: -0.5,
+                                        Flexible(
+                                          child: Text(
+                                            l10n.translate('app_title'),
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.w900,
+                                              fontFamily: 'serif',
+                                              fontFamilyFallback: const ['Georgia', 'Times New Roman'],
+                                              color: themeColors.textColor,
+                                              letterSpacing: -0.5,
+                                            ),
                                           ),
                                         ),
-                                        const Spacer(),
+                                        const SizedBox(width: 8),
                                         _buildMonthSelector(context, provider, themeColors, l10n),
                                         const SizedBox(width: 8),
                                         _buildActionButtons(context, provider, themeColors, l10n),
@@ -690,6 +693,7 @@ class HomeScreen extends StatelessWidget {
                                 soundEnabled: provider.soundEnabled,
                                 textColor: themeColors.textColor,
                                 isDark: themeColors.isDark,
+                                firstDayOfWeek: provider.firstDayOfWeek,
                                 onUpdateHabitName: (habit, newName, remHour, remMin) {
                                   provider.updateHabitName(habit, newName, reminderHour: remHour, reminderMinute: remMin);
                                   CloudSyncService.instance.pushMonthDataDebounced(

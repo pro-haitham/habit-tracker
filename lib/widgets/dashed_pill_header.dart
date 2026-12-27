@@ -69,8 +69,7 @@ class DashedPillHeader extends StatelessWidget {
   final WeekPalette palette;
   final bool isCompleted100;
   final String stampText;
-
-  static const List<String> days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  final int firstDayOfWeek; // DateTime.saturday (6), DateTime.sunday (7), DateTime.monday (1)
 
   const DashedPillHeader({
     super.key,
@@ -83,7 +82,17 @@ class DashedPillHeader extends StatelessWidget {
     this.palette = WeekPalette.classic,
     this.isCompleted100 = false,
     this.stampText = '100%',
+    this.firstDayOfWeek = DateTime.saturday,
   });
+
+  static List<String> getDaysForStart(int startDay, {bool isArabic = false}) {
+    final enDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final arDays = ['إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت', 'أحد'];
+
+    final daysList = isArabic ? arDays : enDays;
+    final startIdx = (startDay - 1) % 7;
+    return List.generate(7, (i) => daysList[(startIdx + i) % 7]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +104,8 @@ class DashedPillHeader extends StatelessWidget {
       fontFamily: 'serif',
       fontFamilyFallback: const ['Georgia', 'Times New Roman'],
     );
+
+    final displayDays = getDaysForStart(firstDayOfWeek, isArabic: false);
 
     return CustomPaint(
       painter: DashedBorderPainter(
@@ -138,11 +149,11 @@ class DashedPillHeader extends StatelessWidget {
                 ),
               ),
             ),
-            // Right: Day headers Sun..Sat
+            // Right: Day headers
             Row(
               mainAxisSize: MainAxisSize.min,
               children: List.generate(7, (index) {
-                final day = days[index];
+                final day = displayDays[index];
                 final isToday = (highlightedDayIndex == index);
 
                 return SizedBox(

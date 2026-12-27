@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../controllers/habit_tracker_provider.dart';
 import '../models/app_settings.dart';
 import '../l10n/app_localizations.dart';
+import '../screens/onboarding_screen.dart';
 import 'account_sync_sheet.dart';
 
 class SettingsSheet extends StatelessWidget {
@@ -107,6 +108,60 @@ class SettingsSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Personalize Setup Button
+                      Material(
+                        color: themeColors.backgroundColor,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const OnboardingScreen(isModal: true),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: themeColors.outlineColor.withValues(alpha: 0.2)),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.auto_awesome, color: themeColors.textColor),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Personalize Setup',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: themeColors.textColor,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Re-configure week start, goal duration & theme',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: themeColors.textColor.withValues(alpha: 0.7),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(Icons.chevron_right, color: themeColors.textColor),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       // Cloud Sync Section Button
                       Material(
                         color: themeColors.backgroundColor,
