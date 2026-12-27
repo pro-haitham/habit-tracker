@@ -11,13 +11,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Bundle
 import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 class HabitTrackerWidgetProvider : AppWidgetProvider() {
 
@@ -29,112 +26,143 @@ class HabitTrackerWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
-            val views = RemoteViews(context.packageName, R.layout.widget_layout)
+            try {
+                val views = RemoteViews(context.packageName, R.layout.widget_layout)
 
-            val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            val habitId = prefs.getInt("widget_habit_$appWidgetId", -1)
-            val habitsJsonStr = prefs.getString("flutter.widget_habits_json", null)
+                val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                val habitId = prefs.getInt("widget_habit_$appWidgetId", -1)
+                val habitsJsonStr = prefs.getString("flutter.widget_habits_json", null)
 
-            var targetHabit: JSONObject? = null
+                var targetHabit: JSONObject? = null
 
-            if (!habitsJsonStr.isNullOrEmpty()) {
-                try {
-                    val array = JSONArray(habitsJsonStr)
-                    for (i in 0 until array.length()) {
-                        val obj = array.getJSONObject(i)
-                        val id = obj.optInt("id", i)
-                        if (habitId == -1 || id == habitId) {
-                            targetHabit = obj
-                            break
+                if (!habitsJsonStr.isNullOrEmpty()) {
+                    try {
+                        val array = JSONArray(habitsJsonStr)
+                        for (i in 0 until array.length()) {
+                            val obj = array.getJSONObject(i)
+                            val id = obj.optInt("id", i)
+                            if (habitId != -1 && id == habitId) {
+                                targetHabit = obj
+                                break
+                            } else if (habitId == -1 && targetHabit == null) {
+                                targetHabit = obj
+                            }
                         }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
                     }
-                } catch (e: Exception) {
-                    e.printStackTrace()
                 }
-            }
 
-            val title = targetHabit?.optString("title", "Habit Tracker") ?: "Habit Tracker"
-            val streak = targetHabit?.optString("streak", "Track your progress") ?: "Track your progress"
-            val completedToday = targetHabit?.optBoolean("completedToday", false) ?: false
-            val colorHex = targetHabit?.optString("colorHex", "#E07A85") ?: "#E07A85"
+                if (targetHabit == null) {
+                    views.setTextViewText(R.id.widget_title, "Tap to select a habit")
+                    views.setTextViewText(R.id.widget_subtitle, "No habit selected")
 
-            views.setTextViewText(R.id.widget_title, title)
-            views.setTextViewText(R.id.widget_subtitle, streak)
+                    val configIntent = Intent(context, WidgetConfigActivity::class.java).apply {
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                    val configPendingIntent = PendingIntent.getActivity(
+                        context,
+                        appWidgetId,
+                        configIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    views.setOnClickPendingIntent(R.id.widget_root, configPendingIntent)
+                    appWidgetManager.updateAppWidget(appWidgetId, views)
+                    return
+                }
 
-            val accentColor = try {
-                Color.parseColor(colorHex)
+                val title = targetHabit.optString("title", "Habit Tracker")
+                val streak = targetHabit.optString("streak", "Track your progress")
+                val completedToday = targetHabit.optBoolean("completedToday", false)
+                val colorHex = targetHabit.optString("colorHex", "#E07A85")
+
+                views.setTextViewText(R.id.widget_title, title)
+                views.setTextViewText(R.id.widget_subtitle, streak)
+
+                val accentColor = try {
+                    Color.parseColor(colorHex)
+                } catch (e: Exception) {
+                    Color.parseColor("#E07A85")
+                }
+
+                if (completedToday) {
+                    views.setInt(R.id.widget_check_button, "setBackgroundResource", R.drawable.widget_check_circle_completed)
+                } else {
+                    views.setInt(R.id.widget_check_button, "setBackgroundResource", R.drawable.widget_check_circle_uncompleted)
+                }
+
+                // Interactive Check-In PendingIntent
+                val toggleIntent = Intent(context, HabitTrackerWidgetProvider::class.java).apply {
+                    action = ACTION_TOGGLE_HABIT
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                    putExtra("habit_id", habitId)
+                    component = ComponentName(context, HabitTrackerWidgetProvider::class.java)
+                }
+
+                val pendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    appWidgetId,
+                    toggleIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+
+                views.setOnClickPendingIntent(R.id.widget_check_button, pendingIntent)
+
+                // Render Clamped Canvas Heatmap Bitmap (max 600x260 px)
+                val heatmapBitmap = renderHeatmapBitmap(completedToday, accentColor)
+                if (heatmapBitmap != null) {
+                    views.setImageViewBitmap(R.id.widget_heatmap_image, heatmapBitmap)
+                }
+
+                appWidgetManager.updateAppWidget(appWidgetId, views)
             } catch (e: Exception) {
-                Color.parseColor("#E07A85")
+                e.printStackTrace()
             }
-
-            if (completedToday) {
-                views.setInt(R.id.widget_check_button, "setBackgroundResource", R.drawable.widget_check_circle_completed)
-            } else {
-                views.setInt(R.id.widget_check_button, "setBackgroundResource", R.drawable.widget_check_circle_uncompleted)
-            }
-
-            // Interactive Check-In PendingIntent
-            val toggleIntent = Intent(context, HabitTrackerWidgetProvider::class.java).apply {
-                action = ACTION_TOGGLE_HABIT
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                putExtra("habit_id", habitId)
-                component = ComponentName(context, HabitTrackerWidgetProvider::class.java)
-            }
-
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                appWidgetId,
-                toggleIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            views.setOnClickPendingIntent(R.id.widget_check_button, pendingIntent)
-
-            // Render Heatmap Canvas Bitmap (16 weeks x 7 days)
-            val heatmapBitmap = renderHeatmapBitmap(completedToday, accentColor)
-            views.setImageViewBitmap(R.id.widget_heatmap_image, heatmapBitmap)
-
-            appWidgetManager.updateAppWidget(appWidgetId, views)
         }
 
-        private fun renderHeatmapBitmap(completedToday: Boolean, accentColor: Int): Bitmap {
-            val weeks = 16
-            val days = 7
-            val cellSize = 22f
-            val cellGap = 8f
-            val cornerRadius = 6f
+        private fun renderHeatmapBitmap(completedToday: Boolean, accentColor: Int): Bitmap? {
+            return try {
+                val weeks = 16
+                val days = 7
+                val cellSize = 18f
+                val cellGap = 6f
+                val cornerRadius = 5f
 
-            val width = ((weeks * (cellSize + cellGap)) - cellGap).toInt()
-            val height = ((days * (cellSize + cellGap)) - cellGap).toInt()
+                val calculatedWidth = ((weeks * (cellSize + cellGap)) - cellGap).toInt().coerceAtMost(600)
+                val calculatedHeight = ((days * (cellSize + cellGap)) - cellGap).toInt().coerceAtMost(260)
 
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
+                val bitmap = Bitmap.createBitmap(calculatedWidth, calculatedHeight, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
 
-            val activePaint = Paint().apply {
-                color = accentColor
-                isAntiAlias = true
-            }
-
-            val emptyPaint = Paint().apply {
-                color = Color.parseColor("#242428")
-                isAntiAlias = true
-            }
-
-            for (w in 0 until weeks) {
-                for (d in 0 until days) {
-                    val left = w * (cellSize + cellGap)
-                    val top = d * (cellSize + cellGap)
-                    val rect = RectF(left, top, left + cellSize, top + cellSize)
-
-                    // Simulate completion pattern (today is last cell in last week)
-                    val isTodayCell = (w == weeks - 1 && d == days - 1)
-                    val isCompletedCell = if (isTodayCell) completedToday else ((w + d) % 3 == 0 || (w * d) % 5 == 1)
-
-                    canvas.drawRoundRect(rect, cornerRadius, cornerRadius, if (isCompletedCell) activePaint else emptyPaint)
+                val activePaint = Paint().apply {
+                    color = accentColor
+                    isAntiAlias = true
                 }
-            }
 
-            return bitmap
+                val emptyPaint = Paint().apply {
+                    color = Color.parseColor("#242428")
+                    isAntiAlias = true
+                }
+
+                for (w in 0 until weeks) {
+                    for (d in 0 until days) {
+                        val left = w * (cellSize + cellGap)
+                        val top = d * (cellSize + cellGap)
+                        val rect = RectF(left, top, left + cellSize, top + cellSize)
+
+                        val isTodayCell = (w == weeks - 1 && d == days - 1)
+                        val isCompletedCell = if (isTodayCell) completedToday else ((w + d) % 3 == 0 || (w * d) % 5 == 1)
+
+                        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, if (isCompletedCell) activePaint else emptyPaint)
+                    }
+                }
+
+                bitmap
+            } catch (e: Exception) {
+                e.printStackTrace()
+                null
+            }
         }
     }
 
@@ -146,6 +174,16 @@ class HabitTrackerWidgetProvider : AppWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             updateAppWidget(context, appWidgetManager, appWidgetId)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle?
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        updateAppWidget(context, appWidgetManager, appWidgetId)
     }
 
     override fun onReceive(context: Context, intent: Intent) {

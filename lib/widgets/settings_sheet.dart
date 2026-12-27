@@ -4,6 +4,7 @@ import '../controllers/habit_tracker_provider.dart';
 import '../models/app_settings.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/onboarding_screen.dart';
+import '../services/notification_service.dart';
 import 'account_sync_sheet.dart';
 
 class SettingsSheet extends StatelessWidget {
@@ -435,6 +436,19 @@ class SettingsSheet extends StatelessWidget {
                           ),
                         ),
                       ],
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        icon: Icon(Icons.notifications_active, size: 16, color: themeColors.textColor),
+                        label: Text('Test Notification (5s)', style: TextStyle(color: themeColors.textColor)),
+                        onPressed: () async {
+                          await NotificationService.instance.showTestNotification5s();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Test notification scheduled in 5 seconds!')),
+                            );
+                          }
+                        },
+                      ),
                       const SizedBox(height: 16),
                     ],
                   ),

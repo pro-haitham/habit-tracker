@@ -37,6 +37,7 @@ class HabitTrackerProvider extends ChangeNotifier {
 
   // Undo Delete State
   Habit? _lastDeletedHabit;
+  int? _lastDeletedIndex;
 
   DateTime get activeMonth => _activeMonth;
   bool get showWeek5 => _showWeek5;
@@ -336,9 +337,15 @@ class HabitTrackerProvider extends ChangeNotifier {
 
   Future<Habit?> deleteHabit(Habit habit) async {
     if (habit.id != null) {
+      final index = _habits.indexWhere((h) => h.id == habit.id);
       _lastDeletedHabit = habit;
+      _lastDeletedIndex = index != -1 ? index : 0;
+
       await DatabaseHelper.instance.deleteHabit(habit.id!);
       _habits.removeWhere((h) => h.id == habit.id);
+
+      await _normalizeSortOrdersForWeek(habit.weekNumber);
+
       notifyListeners();
       _syncWidgetData();
       return _lastDeletedHabit;
@@ -349,12 +356,37 @@ class HabitTrackerProvider extends ChangeNotifier {
   Future<void> undoDelete() async {
     if (_lastDeletedHabit != null) {
       final restored = _lastDeletedHabit!;
+      final targetIndex = (_lastDeletedIndex ?? 0).clamp(0, _habits.length);
+
       final id = await DatabaseHelper.instance.insertHabit(restored);
-      _habits.add(restored.copyWith(id: id));
+      final restoredHabitWithId = restored.copyWith(id: id);
+
+      _habits.insert(targetIndex, restoredHabitWithId);
       _lastDeletedHabit = null;
+      _lastDeletedIndex = null;
+
+      await _normalizeSortOrdersForWeek(restored.weekNumber);
+
       notifyListeners();
       _syncWidgetData();
     }
+  }
+
+  Future<void> _normalizeSortOrdersForWeek(int weekNum) async {
+    final weekHabits = _habits.where((h) => h.weekNumber == weekNum).toList();
+    final List<Habit> updatedList = [];
+
+    for (int i = 0; i < weekHabits.length; i++) {
+      final updated = weekHabits[i].copyWith(sortOrder: i);
+      updatedList.add(updated);
+
+      final globalIdx = _habits.indexWhere((h) => h.id == updated.id);
+      if (globalIdx != -1) {
+        _habits[globalIdx] = updated;
+      }
+    }
+
+    await DatabaseHelper.instance.updateHabitSortOrders(updatedList);
   }
 
   Future<void> saveNotes(String notes) async {

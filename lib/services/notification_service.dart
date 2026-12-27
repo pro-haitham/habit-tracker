@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -14,7 +15,14 @@ class NotificationService {
   Future<void> initialize() async {
     if (_initialized || kIsWeb) return;
 
-    tz.initializeTimeZones();
+    try {
+      tz.initializeTimeZones();
+      final dynamic timezone = await FlutterTimezone.getLocalTimezone();
+      final String timeZoneName = timezone.toString();
+      tz.setLocalLocation(tz.getLocation(timeZoneName));
+    } catch (e) {
+      debugPrint('Timezone initialization fallback: $e');
+    }
 
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidSettings);
@@ -36,6 +44,18 @@ class NotificationService {
     return false;
   }
 
+  Future<AndroidScheduleMode> _getScheduleMode() async {
+    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (androidPlugin != null) {
+      final canExact = await androidPlugin.canScheduleExactNotifications();
+      if (canExact == true) {
+        return AndroidScheduleMode.exactAllowWhileIdle;
+      }
+    }
+    return AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
   Future<void> scheduleDailyReminder({
     required TimeOfDay time,
     String title = 'Habit Tracker Reminder',
@@ -44,7 +64,7 @@ class NotificationService {
     if (kIsWeb) return;
     await initialize();
 
-    await _plugin.cancel(id: 0); // Cancel previous general reminder
+    await _plugin.cancel(id: 0);
 
     final now = tz.TZDateTime.now(tz.local);
     var scheduledDate = tz.TZDateTime(
@@ -61,12 +81,16 @@ class NotificationService {
     }
 
     const androidDetails = AndroidNotificationDetails(
-      'daily_reminders_channel',
+      'daily_reminders_channel_v2',
       'Daily Reminders',
       channelDescription: 'Daily reminders for habit check-ins',
-      importance: Importance.high,
+      importance: Importance.max,
       priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
     );
+
+    final scheduleMode = await _getScheduleMode();
 
     await _plugin.zonedSchedule(
       id: 0,
@@ -74,7 +98,7 @@ class NotificationService {
       body: body,
       scheduledDate: scheduledDate,
       notificationDetails: const NotificationDetails(android: androidDetails),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: scheduleMode,
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
@@ -106,12 +130,16 @@ class NotificationService {
     }
 
     const androidDetails = AndroidNotificationDetails(
-      'habit_reminders_channel',
+      'habit_reminders_channel_v2',
       'Habit Reminders',
       channelDescription: 'Daily reminders for specific habits',
-      importance: Importance.high,
+      importance: Importance.max,
       priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
     );
+
+    final scheduleMode = await _getScheduleMode();
 
     await _plugin.zonedSchedule(
       id: notifId,
@@ -119,8 +147,37 @@ class NotificationService {
       body: 'Time for: $habitName',
       scheduledDate: scheduledDate,
       notificationDetails: const NotificationDetails(android: androidDetails),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: scheduleMode,
       matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  Future<void> showTestNotification5s() async {
+    if (kIsWeb) return;
+    await initialize();
+    await requestPermission();
+
+    final scheduledDate = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
+
+    const androidDetails = AndroidNotificationDetails(
+      'test_reminders_channel',
+      'Test Notifications',
+      channelDescription: 'Channel for testing habit reminders',
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
+    );
+
+    final scheduleMode = await _getScheduleMode();
+
+    await _plugin.zonedSchedule(
+      id: 99999,
+      title: 'Habit Tracker Test',
+      body: 'Notifications are working perfectly!',
+      scheduledDate: scheduledDate,
+      notificationDetails: const NotificationDetails(android: androidDetails),
+      androidScheduleMode: scheduleMode,
     );
   }
 
