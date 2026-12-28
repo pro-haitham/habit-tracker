@@ -68,6 +68,18 @@ class NotificationService {
     return AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
+  Future<int> getPendingAlarmsCount() async {
+    if (kIsWeb) return 0;
+    try {
+      await initialize();
+      final pending = await _plugin.pendingNotificationRequests();
+      return pending.length;
+    } catch (e) {
+      debugPrint('Error getting pending alarms count: $e');
+      return 0;
+    }
+  }
+
   Future<void> scheduleDailyReminder({
     required TimeOfDay time,
     String title = 'Habit Tracker Reminder',
@@ -102,17 +114,21 @@ class NotificationService {
       enableVibration: true,
     );
 
-    final scheduleMode = await _getScheduleMode();
+    try {
+      final scheduleMode = await _getScheduleMode();
 
-    await _plugin.zonedSchedule(
-      id: 0,
-      title: title,
-      body: body,
-      scheduledDate: scheduledDate,
-      notificationDetails: const NotificationDetails(android: androidDetails),
-      androidScheduleMode: scheduleMode,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+      await _plugin.zonedSchedule(
+        id: 0,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: const NotificationDetails(android: androidDetails),
+        androidScheduleMode: scheduleMode,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (e) {
+      debugPrint('scheduleDailyReminder error: $e');
+    }
   }
 
   Future<void> scheduleHabitReminder({
@@ -151,17 +167,34 @@ class NotificationService {
       enableVibration: true,
     );
 
-    final scheduleMode = await _getAlarmScheduleMode();
+    try {
+      final scheduleMode = await _getAlarmScheduleMode();
 
-    await _plugin.zonedSchedule(
-      id: notifId,
-      title: 'Habit Reminder',
-      body: 'Time for: $habitName',
-      scheduledDate: scheduledDate,
-      notificationDetails: const NotificationDetails(android: androidDetails),
-      androidScheduleMode: scheduleMode,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+      await _plugin.zonedSchedule(
+        id: notifId,
+        title: 'Habit Reminder',
+        body: 'Time for: $habitName',
+        scheduledDate: scheduledDate,
+        notificationDetails: const NotificationDetails(android: androidDetails),
+        androidScheduleMode: scheduleMode,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (e) {
+      debugPrint('scheduleHabitReminder alarmClock failed, trying inexact fallback: $e');
+      try {
+        await _plugin.zonedSchedule(
+          id: notifId,
+          title: 'Habit Reminder',
+          body: 'Time for: $habitName',
+          scheduledDate: scheduledDate,
+          notificationDetails: const NotificationDetails(android: androidDetails),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.time,
+        );
+      } catch (err) {
+        debugPrint('scheduleHabitReminder fallback failed: $err');
+      }
+    }
   }
 
   Future<void> showTestNotification5s() async {

@@ -7,8 +7,30 @@ import '../screens/onboarding_screen.dart';
 import '../services/notification_service.dart';
 import 'account_sync_sheet.dart';
 
-class SettingsSheet extends StatelessWidget {
+class SettingsSheet extends StatefulWidget {
   const SettingsSheet({super.key});
+
+  @override
+  State<SettingsSheet> createState() => _SettingsSheetState();
+}
+
+class _SettingsSheetState extends State<SettingsSheet> {
+  int _pendingAlarmsCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPendingAlarmsCount();
+  }
+
+  Future<void> _loadPendingAlarmsCount() async {
+    final count = await NotificationService.instance.getPendingAlarmsCount();
+    if (mounted) {
+      setState(() {
+        _pendingAlarmsCount = count;
+      });
+    }
+  }
 
   Future<void> _showPinSetupDialog(BuildContext context, HabitTrackerProvider provider) async {
     final controller = TextEditingController();
@@ -437,17 +459,36 @@ class SettingsSheet extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        icon: Icon(Icons.notifications_active, size: 16, color: themeColors.textColor),
-                        label: Text('Test Notification (5s)', style: TextStyle(color: themeColors.textColor)),
-                        onPressed: () async {
-                          await NotificationService.instance.showTestNotification5s();
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Test notification scheduled in 5 seconds!')),
-                            );
-                          }
-                        },
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          OutlinedButton.icon(
+                            icon: Icon(Icons.notifications_active, size: 16, color: themeColors.textColor),
+                            label: Text(
+                              'Test Notification (5s)',
+                              style: TextStyle(color: themeColors.textColor, fontSize: 12),
+                            ),
+                            onPressed: () async {
+                              await NotificationService.instance.showTestNotification5s();
+                              await _loadPendingAlarmsCount();
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Test notification scheduled in 5 seconds!')),
+                                );
+                              }
+                            },
+                          ),
+                          Text(
+                            '[Scheduled: $_pendingAlarmsCount]',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: themeColors.textColor.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
                     ],

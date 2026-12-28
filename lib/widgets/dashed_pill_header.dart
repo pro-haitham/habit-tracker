@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/app_settings.dart';
 import 'dashed_border_painter.dart';
-import 'rubber_stamp_widget.dart';
 
 class WeekTheme {
   final Color borderColor;
@@ -123,29 +122,13 @@ class DashedPillHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
         child: Row(
           children: [
-            // Left: Week X Title + Rubber Stamp if 100%
+            // Left: Week X Title
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const NeverScrollableScrollPhysics(),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Week $weekNumber',
-                      style: textStyle.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (isCompleted100) ...[
-                      const SizedBox(width: 6),
-                      RubberStampWidget(
-                        text: stampText,
-                        color: theme.borderColor,
-                      ),
-                    ],
-                  ],
+              child: Text(
+                'Week $weekNumber',
+                style: textStyle.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

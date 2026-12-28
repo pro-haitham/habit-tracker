@@ -12,8 +12,11 @@
 # Sqflite Keep Rules
 -keep class com.tekartik.sqflite.** { *; }
 
-# Flutter Local Notifications Keep Rules
--keep class com.dexterous.flutterlocalnotifications.** { *; }
+# Flutter Local Notifications & Gson Keep Rules
+-keep class com.dexterous.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class com.google.gson.** { *; }
 
 # Home Widget Keep Rules
 -keep class es.antonborri.home_widget.** { *; }
