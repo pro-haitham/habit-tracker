@@ -13,7 +13,7 @@ This document serves as the single source of truth for the **Flutter Habit Track
   - **Weekly Targets & Streaks:** Configurable frequency targets (1x to 7x/week) with target badges and streak tracking.
   - **Drag-to-Reorder:** Reorderable habit rows per week with persistent SQLite sort orders.
   - **Interactive 3-Step Onboarding:** Animated first-time setup (`lib/screens/onboarding_screen.dart`) customizes Week Start Day (Saturday, Sunday, Monday with live day-reordering preview), Habit Commitment Duration (1w, 3w, 1m, 9w+ with live expanding dot-grid heatmap), and Visual Theme (with live full-screen color morphing).
-  - **Automatic Time Extraction & Reminders:** `TimeParser` (`lib/utils/time_parser.dart`) automatically detects 12h/24h English & Arabic times (with Arabic-Indic digit normalization `٠-٩` → `0-9`) while typing habit names, displaying a live reminder chip (`🔔 Daily 7:30 PM [×]`) and scheduling exact alarms via `NotificationService`.
+  - **Automatic Time Extraction & Native AlarmManager Reminders:** `TimeParser` (`lib/utils/time_parser.dart`) automatically detects 12h/24h English & Arabic times (with Arabic-Indic digit normalization `٠-٩` → `0-9`) while typing habit names, displaying a live reminder chip (`🔔 Daily 7:30 PM [×]`) and scheduling rock-solid native Android `AlarmManager` alarms via MethodChannel (`com.habittracker/alarms`).
   - **Configurable Dark Canvas Heatmap Home Screen Widget:** Android Home Screen widget rendering a dark rounded card (`#141416`, 24dp radius) with an interactive check-in button and a 16-week × 7-day completion heatmap grid drawn directly onto an Android `Canvas` Bitmap for zero layout lag. Includes per-widget habit selection via `WidgetConfigActivity`.
   - **Privacy & Security:** Local biometric unlock (`local_auth` / `FlutterFragmentActivity`), PBKDF2 PIN hashing, and AES-256-GCM encrypted JSON backup/restore (`cryptography` package).
   - **Optional Multi-Device Cloud Sync:** Firebase Auth (`CloudAuthService`) & Cloud Firestore (`CloudSyncService`) with Last-Write-Wins and session `deviceId` echo filtering. Safe fallback when unconfigured.
@@ -44,7 +44,14 @@ Our development loop follows these strict rules:
   - `OnboardingScreen` (`lib/screens/onboarding_screen.dart`): 3-step animated setup PageView.
   - `WeekSection` & `DashedPillHeader` (`lib/widgets/week_section.dart`, `lib/widgets/dashed_pill_header.dart`): Clean week header with dynamic day ordering based on `firstDayOfWeek`.
   - `HabitRow` (`lib/widgets/habit_row.dart`): Inline editable text field with live `TimeParser` detection chip, 3-state `DayCircle` checkboxes, and drag handle.
-  - `SettingsSheet` (`lib/widgets/settings_sheet.dart`): Stationery settings, "Personalize Setup" launcher, and live pending alarms counter `[Scheduled: X]`.
+  - `SettingsSheet` (`lib/widgets/settings_sheet.dart`): Stationery settings, "Personalize Setup" launcher, and live pending native alarms counter `[Scheduled: X]`.
+
+### Native Android AlarmManager Engine
+- **MethodChannel (`com.habittracker/alarms`):** Replaced `flutter_local_notifications` `zonedSchedule` with a native Kotlin `AlarmManager` + `BroadcastReceiver` pipeline.
+- **Classes:**
+  - `HabitAlarmScheduler.kt`: Uses `Calendar.getInstance()` (device local time) and `setAlarmClock()` / `setAndAllowWhileIdle()`. Persists alarms in `SharedPreferences` (`HabitAlarmPrefs`).
+  - `HabitAlarmReceiver.kt`: `BroadcastReceiver` displaying high-priority notification (`"habit_alarms_v2"`) and automatically rescheduling the next day's alarm.
+  - `HabitAlarmBootReceiver.kt`: Listens for `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` to reschedule all saved alarms.
 
 ### SQLite Database (`lib/data/database_helper.dart`)
 - **Schema Version:** `v4` (`habittracker.db`).
@@ -89,18 +96,17 @@ Our development loop follows these strict rules:
    - *Fix:* Always run `flutter analyze --no-fatal-infos` so non-fatal deprecation `info` notices do not fail CI while real warnings and errors still do.
 2. **Flutter 3.50+ AGP Requirement:**
    - *Fix:* Maintain `id("com.android.application") version "9.1.1"` in `android/settings.gradle.kts`.
-3. **Release APK Alarms Failing (While 5s Test Worked):**
-   - *Root Cause:* R8 minification stripped `flutter_local_notifications` and Gson reflection classes in release builds.
-   - *Fix:* Maintain explicit keep rules in `android/app/proguard-rules.pro`:
+3. **Release APK Alarms Failing (ZonedSchedule Stripping & Timezone Bugs):**
+   - *Root Cause:* Flutter plugin `zonedSchedule` relies on timezone database lookups and reflection that can fail silently in release builds.
+   - *Fix:* Migrated per-habit alarms to a native Android Kotlin `AlarmManager` (`HabitAlarmScheduler.kt` + `HabitAlarmReceiver.kt`) using `Calendar.getInstance()` (device local time).
+   - Maintain explicit keep rules in `android/app/proguard-rules.pro`:
      ```proguard
      -keep class com.dexterous.** { *; }
      -keepattributes Signature
      -keepattributes *Annotation*
      -keep class com.google.gson.** { *; }
      ```
-   - Declare `ScheduledNotificationReceiver` and `ScheduledNotificationBootReceiver` in `AndroidManifest.xml`.
-   - Use `flutter_timezone` to set device local timezone (`tz.setLocalLocation`).
-   - Use `AndroidScheduleMode.alarmClock` with `AndroidScheduleMode.inexactAllowWhileIdle` fallback in `NotificationService.dart`.
+   - Declare `HabitAlarmReceiver` and `HabitAlarmBootReceiver` in `AndroidManifest.xml`.
    - Decouple per-habit scheduled reminders from the global settings toggle and reschedule habit alarms on app startup.
 4. **Undo Moving Deleted Habit to the End:**
    - *Root Cause:* Restored habit was appended to the list and assigned next `sortOrder`.

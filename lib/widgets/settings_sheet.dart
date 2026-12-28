@@ -16,18 +16,41 @@ class SettingsSheet extends StatefulWidget {
 
 class _SettingsSheetState extends State<SettingsSheet> {
   int _pendingAlarmsCount = 0;
+  String _nextAlarmInfo = '';
+  bool _canExactAlarms = true;
 
   @override
   void initState() {
     super.initState();
-    _loadPendingAlarmsCount();
+    _loadAlarmDiagnostics();
   }
 
-  Future<void> _loadPendingAlarmsCount() async {
+  Future<void> _loadAlarmDiagnostics() async {
     final count = await NotificationService.instance.getPendingAlarmsCount();
+    final alarms = await NotificationService.instance.getScheduledAlarmsSummary();
+    final canExact = await NotificationService.instance.canScheduleExactAlarms();
+
+    String nextInfo = '';
+    if (alarms.isNotEmpty) {
+      alarms.sort((a, b) {
+        final tA = (a['triggerAtMillis'] as num?)?.toInt() ?? 0;
+        final tB = (b['triggerAtMillis'] as num?)?.toInt() ?? 0;
+        return tA.compareTo(tB);
+      });
+      final first = alarms.first;
+      final title = first['title'] as String? ?? 'Habit';
+      final h = (first['hour'] as num?)?.toInt() ?? 0;
+      final m = (first['minute'] as num?)?.toInt() ?? 0;
+      final hStr = h.toString().padLeft(2, '0');
+      final mStr = m.toString().padLeft(2, '0');
+      nextInfo = '(Next: $title at $hStr:$mStr)';
+    }
+
     if (mounted) {
       setState(() {
         _pendingAlarmsCount = count;
+        _nextAlarmInfo = nextInfo;
+        _canExactAlarms = canExact;
       });
     }
   }
@@ -461,7 +484,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 4,
+                        runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           OutlinedButton.icon(
@@ -472,22 +495,33 @@ class _SettingsSheetState extends State<SettingsSheet> {
                             ),
                             onPressed: () async {
                               await NotificationService.instance.showTestNotification5s();
-                              await _loadPendingAlarmsCount();
+                              await _loadAlarmDiagnostics();
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Test notification scheduled in 5 seconds!')),
+                                  const SnackBar(content: Text('Native test alarm scheduled in 5 seconds!')),
                                 );
                               }
                             },
                           ),
                           Text(
-                            '[Scheduled: $_pendingAlarmsCount]',
+                            'Scheduled: $_pendingAlarmsCount $_nextAlarmInfo',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: themeColors.textColor.withValues(alpha: 0.7),
                             ),
                           ),
+                          if (!_canExactAlarms)
+                            TextButton.icon(
+                              icon: const Icon(Icons.warning_amber_rounded, size: 14, color: Color(0xFFC28C2C)),
+                              label: const Text(
+                                'Enable Exact Alarms',
+                                style: TextStyle(fontSize: 11, color: Color(0xFFC28C2C), fontWeight: FontWeight.bold),
+                              ),
+                              onPressed: () async {
+                                await NotificationService.instance.openExactAlarmSettings();
+                              },
+                            ),
                         ],
                       ),
                       const SizedBox(height: 16),

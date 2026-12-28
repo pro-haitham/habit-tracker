@@ -168,11 +168,25 @@ class HabitTrackerProvider extends ChangeNotifier {
       _habits = await db.getHabitsForMonth(activeMonthKey);
       _currentMonthNotes = await db.getSetting('notes_$activeMonthKey', defaultValue: '');
       _syncWidgetData();
+      _rescheduleHabitReminders();
     } catch (e, stack) {
       debugPrint('Error loading habits: $e\n$stack');
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  void _rescheduleHabitReminders() {
+    for (final h in _habits) {
+      if (h.id != null && h.reminderHour != null && h.reminderMinute != null && h.habitName.trim().isNotEmpty) {
+        NotificationService.instance.scheduleHabitReminder(
+          habitId: h.id!,
+          habitName: h.habitName,
+          hour: h.reminderHour!,
+          minute: h.reminderMinute!,
+        );
+      }
     }
   }
 
@@ -194,6 +208,19 @@ class HabitTrackerProvider extends ChangeNotifier {
       notifyListeners();
       await DatabaseHelper.instance.updateHabit(updatedHabit);
       _syncWidgetData();
+
+      if (updatedHabit.id != null) {
+        if (updatedHabit.reminderHour != null && updatedHabit.reminderMinute != null && newName.trim().isNotEmpty) {
+          await NotificationService.instance.scheduleHabitReminder(
+            habitId: updatedHabit.id!,
+            habitName: newName,
+            hour: updatedHabit.reminderHour!,
+            minute: updatedHabit.reminderMinute!,
+          );
+        } else if (reminderHour == null && reminderMinute == null) {
+          await NotificationService.instance.cancelHabitReminder(updatedHabit.id!);
+        }
+      }
     }
   }
 
@@ -308,6 +335,7 @@ class HabitTrackerProvider extends ChangeNotifier {
 
       _habits = await db.getHabitsForMonth(activeMonthKey);
       _syncWidgetData();
+      _rescheduleHabitReminders();
     } catch (e) {
       debugPrint('Error applying template: $e');
     } finally {
@@ -346,6 +374,8 @@ class HabitTrackerProvider extends ChangeNotifier {
 
       await _normalizeSortOrdersForWeek(habit.weekNumber);
 
+      await NotificationService.instance.cancelHabitReminder(habit.id!);
+
       notifyListeners();
       _syncWidgetData();
       return _lastDeletedHabit;
@@ -366,6 +396,18 @@ class HabitTrackerProvider extends ChangeNotifier {
       _lastDeletedIndex = null;
 
       await _normalizeSortOrdersForWeek(restored.weekNumber);
+
+      if (restoredHabitWithId.id != null &&
+          restoredHabitWithId.reminderHour != null &&
+          restoredHabitWithId.reminderMinute != null &&
+          restoredHabitWithId.habitName.trim().isNotEmpty) {
+        await NotificationService.instance.scheduleHabitReminder(
+          habitId: restoredHabitWithId.id!,
+          habitName: restoredHabitWithId.habitName,
+          hour: restoredHabitWithId.reminderHour!,
+          minute: restoredHabitWithId.reminderMinute!,
+        );
+      }
 
       notifyListeners();
       _syncWidgetData();
@@ -403,6 +445,7 @@ class HabitTrackerProvider extends ChangeNotifier {
       await DatabaseHelper.instance.copyHabitsFromPreviousMonth(activeMonthKey, includeWeek5: _showWeek5);
       _habits = await DatabaseHelper.instance.getHabitsForMonth(activeMonthKey);
       _syncWidgetData();
+      _rescheduleHabitReminders();
     } catch (e) {
       debugPrint('Error copying from previous month: $e');
     } finally {
@@ -419,6 +462,7 @@ class HabitTrackerProvider extends ChangeNotifier {
       await DatabaseHelper.instance.syncWeek1HabitsToAllWeeks(activeMonthKey, includeWeek5: _showWeek5);
       _habits = await DatabaseHelper.instance.getHabitsForMonth(activeMonthKey);
       _syncWidgetData();
+      _rescheduleHabitReminders();
     } catch (e) {
       debugPrint('Error syncing week 1 habits: $e');
     } finally {
