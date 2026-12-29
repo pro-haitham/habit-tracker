@@ -167,6 +167,30 @@ class HabitTrackerProvider extends ChangeNotifier {
       await db.initializeDefaultHabitsForMonth(activeMonthKey, includeWeek5: _showWeek5);
       _habits = await db.getHabitsForMonth(activeMonthKey);
       _currentMonthNotes = await db.getSetting('notes_$activeMonthKey', defaultValue: '');
+
+      // Sync offline home widget toggles if any were queued while app was closed
+      final pendingToggles = await WidgetService.getPendingWidgetToggles();
+      if (pendingToggles.isNotEmpty) {
+        final now = DateTime.now();
+        final dayIndex = now.weekday % 7;
+
+        for (final toggle in pendingToggles) {
+          final habitId = (toggle['habitId'] as num?)?.toInt();
+          final isCompleted = toggle['completedToday'] == true;
+
+          if (habitId != null) {
+            final index = _habits.indexWhere((h) => h.id == habitId);
+            if (index != -1) {
+              final newCompletions = List<int>.from(_habits[index].completions);
+              newCompletions[dayIndex] = isCompleted ? 1 : 0;
+              final updated = _habits[index].copyWith(completions: newCompletions);
+              _habits[index] = updated;
+              await db.updateHabit(updated);
+            }
+          }
+        }
+      }
+
       _syncWidgetData();
       _rescheduleHabitReminders();
     } catch (e, stack) {

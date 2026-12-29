@@ -14,33 +14,36 @@ import org.json.JSONArray
 class WidgetConfigActivity : Activity() {
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private val WIDGET_PREFS = "HabitWidgetPrefs"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setResult(RESULT_CANCELED)
 
-        setContentView(R.layout.activity_widget_config)
-
-        val intent = intent
-        val extras = intent.extras
-        if (extras != null) {
-            appWidgetId = extras.getInt(
+        val intentExtras = intent?.extras
+        if (intentExtras != null) {
+            appWidgetId = intentExtras.getInt(
                 AppWidgetManager.EXTRA_APPWIDGET_ID,
                 AppWidgetManager.INVALID_APPWIDGET_ID
             )
         }
+
+        // Set RESULT_CANCELED by default so host app knows if user backs out
+        val resultCanceled = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+        setResult(RESULT_CANCELED, resultCanceled)
 
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             finish()
             return
         }
 
+        setContentView(R.layout.activity_widget_config)
+
         val listView = findViewById<ListView>(R.id.habits_list)
         val emptyContainer = findViewById<View>(R.id.empty_container)
         val openAppButton = findViewById<Button>(R.id.btn_open_app)
 
-        val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        val habitsJsonStr = prefs.getString("flutter.widget_habits_json", null)
+        val prefs = getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
+        val habitsJsonStr = prefs.getString("habits_json", null)
 
         val habitTitles = mutableListOf<String>()
         val habitIds = mutableListOf<Int>()
@@ -81,14 +84,13 @@ class WidgetConfigActivity : Activity() {
             listView.setOnItemClickListener { _, _, position, _ ->
                 val selectedHabitId = habitIds[position]
 
-                prefs.edit().putInt("widget_habit_$appWidgetId", selectedHabitId).apply()
+                prefs.edit().putInt("widget_habit_$appWidgetId", selectedHabitId).commit()
 
                 val appWidgetManager = AppWidgetManager.getInstance(this)
                 HabitTrackerWidgetProvider.updateAppWidget(this, appWidgetManager, appWidgetId)
 
-                val resultValue = Intent()
-                resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                setResult(RESULT_OK, resultValue)
+                val resultOk = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                setResult(RESULT_OK, resultOk)
                 finish()
             }
         }
